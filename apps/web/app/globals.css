@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {
+  --bg:#0C0E0C; --card:#111810; --card-inner:#080C08; --border:#182018; --border-hi:#20301C;
+  --green:#3A8A50; --green-hi:#6FE397; --green-glow:#90F0B0; --gold:#B88152;
+  --text:#C0D4C0; --text-2:#567060; --text-3:#2A3830; --win:#6FE397; --lose:#E05050;
+}
+body { color:var(--text); background:
+  radial-gradient(ellipse 100% 55% at 50% -5%, rgba(30,58,26,.7), transparent),
+  radial-gradient(ellipse 50% 40% at 5% 105%, rgba(13,26,16,.7), transparent),
+  var(--bg); }
+.scan-line{position:absolute;height:2px;left:0;right:0;background:linear-gradient(90deg,transparent,#6FE397,#C8F09C,#6FE397,transparent);box-shadow:0 0 16px #90F0B0;animation:scanBounce 3.4s ease-in-out infinite}
+@keyframes scanBounce{0%{top:3%;opacity:0}45%{top:94%;opacity:1}55%{top:94%;opacity:1}94%{top:3%;opacity:1}100%{top:3%;opacity:0}}
