@@ -1,0 +1,1 @@
+{"name":"@monkmax/signaling","private":true,"scripts":{"dev":"node src/server.js"},"dependencies":{"express":"4.19.2","socket.io":"4.7.5"}}

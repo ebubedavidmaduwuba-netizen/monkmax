@@ -1,0 +1,15 @@
+{
+  "name": "monkmax",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace @monkmax/web run dev",
+    "dev:signaling": "npm --workspace @monkmax/signaling run dev",
+    "build": "npm --workspace @monkmax/web run build",
+    "typecheck": "npm --workspace @monkmax/web run typecheck",
+    "dev": "sh -c 'npm run dev:signaling & npm run dev:web'"
+  }
+}
