@@ -1,0 +1,98 @@
+name: MadAsMaths Bulk Download
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/madas-download.yml'
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download original MadAsMaths PDFs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, time
+          from html import unescape
+          from urllib.parse import urljoin, urlparse
+          from urllib.request import Request, urlopen
+
+          pages = {
+              'MP1': 'https://www.madasmaths.com/archive_iygb_practice_papers_mp1_practice_papers.html',
+              'MP2': 'https://www.madasmaths.com/archive_iygb_practice_papers_mp2_practice_papers.html',
+              'SYN': 'https://www.madasmaths.com/archive_iygb_practice_papers_syn_practice_papers.html',
+              'MMS': 'https://www.madasmaths.com/archive_iygb_practice_papers_mms_practice_papers.html',
+          }
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128 Safari/537.36'
+
+          def fetch(url, referer=None):
+              headers={'User-Agent':UA,'Accept':'text/html,application/pdf,*/*;q=0.8','Accept-Language':'en-GB,en;q=0.9'}
+              if referer: headers['Referer']=referer
+              last=None
+              for i in range(5):
+                  try:
+                      with urlopen(Request(url,headers=headers),timeout=90) as r:
+                          return r.read()
+                  except Exception as e:
+                      last=e; time.sleep(2*(i+1))
+              raise last
+
+          total=0
+          for set_name,page in pages.items():
+              html=fetch(page).decode('utf-8','ignore')
+              hrefs=re.findall(r'''href\s*=\s*["']([^"']+?\.pdf(?:\?[^"']*)?)["']''',html,re.I)
+              files=[]; seen=set()
+              for href in hrefs:
+                  full=urljoin(page,unescape(href))
+                  p=urlparse(full)
+                  if 'madasmaths.com' not in p.netloc.lower(): continue
+                  name=os.path.basename(p.path)
+                  if not name.lower().endswith('.pdf'): continue
+                  key=full.split('?')[0]
+                  if key in seen: continue
+                  seen.add(key); files.append((name,full))
+              print(set_name,'discovered',len(files))
+              if len(files)<50: raise RuntimeError(f'{set_name}: only {len(files)} PDFs discovered')
+              out=os.path.join('out',set_name); os.makedirs(out,exist_ok=True)
+              manifest=[]
+              for i,(name,url) in enumerate(files,1):
+                  data=fetch(url,page)
+                  if not data.startswith(b'%PDF'): raise RuntimeError(f'{name}: not a PDF')
+                  with open(os.path.join(out,name),'wb') as f: f.write(data)
+                  manifest.append(f'{name}\t{len(data)}\t{url}')
+                  total+=1
+                  print(f'{set_name} {i}/{len(files)} {name} {len(data)}')
+              with open(os.path.join(out,'_manifest.tsv'),'w',encoding='utf-8') as f: f.write('\n'.join(manifest)+'\n')
+          print('TOTAL',total)
+          if total<200: raise RuntimeError(f'Only {total} PDFs downloaded')
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madasmaths-mp1
+          path: out/MP1
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madasmaths-mp2
+          path: out/MP2
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madasmaths-syn
+          path: out/SYN
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madasmaths-mms
+          path: out/MMS
+          compression-level: 0
+          retention-days: 1
